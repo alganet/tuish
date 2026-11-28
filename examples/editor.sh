@@ -1038,7 +1038,7 @@ _render_status ()
 	if test $_pad -lt 0
 	then
 		# Not enough room for help text; truncate info to fit
-		test $_il -ge $_w && _info="${_info:0:$((_w - 1))}"
+		test $_il -ge $_w && { tuish_str_left _info $((_w - 1)); _info=$TUISH_SLEFT; }
 		_il=${#_info}
 		_pad=$((_w - _il))
 		_help=''
@@ -1048,12 +1048,8 @@ _render_status ()
 	# Emit padding spaces so the entire line has reverse-video background
 	if test $_pad -gt 0
 	then
-		local _spaces='                                '  # 32 spaces
-		while test ${#_spaces} -lt $_pad
-		do
-			_spaces="${_spaces}${_spaces}"
-		done
-		tuish_print "${_spaces:0:$_pad}"
+		tuish_str_repeat ' ' "$_pad"
+		tuish_print "$TUISH_SREPEATED"
 	fi
 	tuish_print "$_help"
 	tuish_sgr_reset

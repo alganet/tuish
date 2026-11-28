@@ -100,6 +100,23 @@ tuish_str_len ()
 	eval "local _tuish_sl_str=\"\${$1}\""
 	# Fast path: printable ASCII → byte count = char count
 	case "$_tuish_sl_str" in *[![:print:]]*)
+		# POSIX sibling: walk the value, stripping one byte at a time.
+		if test "${_tuish_substr:-0}" -eq 0
+		then
+			local _tuish_sl_rest="$_tuish_sl_str" _tuish_sl_c _tuish_sl_n=0 _tuish_sl_k
+			while test -n "$_tuish_sl_rest"
+			do
+				_tuish_sl_c=${_tuish_sl_rest%"${_tuish_sl_rest#?}"}
+				_tuish_sl_rest=${_tuish_sl_rest#?}
+				_tuish_ord "$_tuish_sl_c"; _tuish_utf8_len $_tuish_code
+				_tuish_sl_k=1
+				while test $_tuish_sl_k -lt $_tuish_cbytes && test -n "$_tuish_sl_rest"
+				do _tuish_sl_rest=${_tuish_sl_rest#?}; _tuish_sl_k=$((_tuish_sl_k + 1)); done
+				_tuish_sl_n=$((_tuish_sl_n + 1))
+			done
+			TUISH_SLEN=$_tuish_sl_n
+			return
+		fi
 		local _tuish_sl_i=0 _tuish_sl_n=0
 		while _tuish_byte_val "$1" $_tuish_sl_i
 		do
@@ -116,10 +133,33 @@ tuish_str_len ()
 tuish_str_left ()
 {
 	# Fast path: if first $2 bytes are printable ASCII, byte off = char off
-	eval "local _tuish_sl_v=\"\${$1:0:$2}\""
+	if test "${_tuish_substr:-0}" -eq 1
+	then
+		eval "local _tuish_sl_v=\"\${$1:0:$2}\""
+		case "$_tuish_sl_v" in *[![:print:]]*)
+			_tuish_char_byte_off "$1" "$2"
+			eval "_tuish_sl_v=\"\${$1:0:$_tuish_boff}\"";;
+		esac
+		TUISH_SLEFT=$_tuish_sl_v
+		return
+	fi
+	# POSIX sibling: peel bytes; a non-printable prefix means $2 counts chars.
+	eval "local _tuish_sl_rest=\"\${$1}\" _tuish_sl_v='' _tuish_sl_j=0"
+	while test $_tuish_sl_j -lt "$2" && test -n "$_tuish_sl_rest"
+	do
+		_tuish_sl_v="${_tuish_sl_v}${_tuish_sl_rest%"${_tuish_sl_rest#?}"}"
+		_tuish_sl_rest=${_tuish_sl_rest#?}
+		_tuish_sl_j=$((_tuish_sl_j + 1))
+	done
 	case "$_tuish_sl_v" in *[![:print:]]*)
 		_tuish_char_byte_off "$1" "$2"
-		eval "_tuish_sl_v=\"\${$1:0:$_tuish_boff}\"";;
+		eval "_tuish_sl_rest=\"\${$1}\" _tuish_sl_v='' _tuish_sl_j=0"
+		while test $_tuish_sl_j -lt $_tuish_boff && test -n "$_tuish_sl_rest"
+		do
+			_tuish_sl_v="${_tuish_sl_v}${_tuish_sl_rest%"${_tuish_sl_rest#?}"}"
+			_tuish_sl_rest=${_tuish_sl_rest#?}
+			_tuish_sl_j=$((_tuish_sl_j + 1))
+		done;;
 	esac
 	TUISH_SLEFT=$_tuish_sl_v
 }
@@ -127,27 +167,87 @@ tuish_str_left ()
 tuish_str_right ()
 {
 	# Fast path: if first $2 bytes are printable ASCII, byte off = char off
-	eval "local _tuish_sr_pre=\"\${$1:0:$2}\""
+	if test "${_tuish_substr:-0}" -eq 1
+	then
+		eval "local _tuish_sr_pre=\"\${$1:0:$2}\""
+		case "$_tuish_sr_pre" in *[![:print:]]*)
+			_tuish_char_byte_off "$1" "$2"
+			eval "TUISH_SRIGHT=\"\${$1:$_tuish_boff}\""
+			return;;
+		esac
+		eval "TUISH_SRIGHT=\"\${$1:$2}\""
+		return
+	fi
+	# POSIX sibling.
+	eval "local _tuish_sr_rest=\"\${$1}\" _tuish_sr_pre='' _tuish_sr_j=0"
+	while test $_tuish_sr_j -lt "$2" && test -n "$_tuish_sr_rest"
+	do
+		_tuish_sr_pre="${_tuish_sr_pre}${_tuish_sr_rest%"${_tuish_sr_rest#?}"}"
+		_tuish_sr_rest=${_tuish_sr_rest#?}
+		_tuish_sr_j=$((_tuish_sr_j + 1))
+	done
 	case "$_tuish_sr_pre" in *[![:print:]]*)
 		_tuish_char_byte_off "$1" "$2"
-		eval "TUISH_SRIGHT=\"\${$1:$_tuish_boff}\""
-		return;;
+		eval "_tuish_sr_rest=\"\${$1}\" _tuish_sr_j=0"
+		while test $_tuish_sr_j -lt $_tuish_boff && test -n "$_tuish_sr_rest"
+		do
+			_tuish_sr_rest=${_tuish_sr_rest#?}
+			_tuish_sr_j=$((_tuish_sr_j + 1))
+		done;;
 	esac
-	eval "TUISH_SRIGHT=\"\${$1:$2}\""
+	TUISH_SRIGHT=$_tuish_sr_rest
 }
 
 tuish_str_char ()
 {
 	# Fast path: if first $2+1 bytes are printable ASCII, byte off = char off
-	eval "local _tuish_sc_pre=\"\${$1:0:$(($2 + 1))}\""
+	if test "${_tuish_substr:-0}" -eq 1
+	then
+		eval "local _tuish_sc_pre=\"\${$1:0:$(($2 + 1))}\""
+		case "$_tuish_sc_pre" in *[![:print:]]*)
+			_tuish_char_byte_off "$1" "$2"
+			_tuish_byte_val "$1" $_tuish_boff || { TUISH_SCHAR=''; return; }
+			_tuish_utf8_len $_tuish_bval
+			eval "TUISH_SCHAR=\"\${$1:$_tuish_boff:$_tuish_cbytes}\""
+			return;;
+		esac
+		eval "TUISH_SCHAR=\"\${$1:$2:1}\""
+		return
+	fi
+	# POSIX sibling.
+	local _tuish_sc_need=$(( $2 + 1 )) _tuish_sc_j=0
+	eval "local _tuish_sc_rest=\"\${$1}\" _tuish_sc_pre=''"
+	while test $_tuish_sc_j -lt $_tuish_sc_need && test -n "$_tuish_sc_rest"
+	do
+		_tuish_sc_pre="${_tuish_sc_pre}${_tuish_sc_rest%"${_tuish_sc_rest#?}"}"
+		_tuish_sc_rest=${_tuish_sc_rest#?}
+		_tuish_sc_j=$((_tuish_sc_j + 1))
+	done
 	case "$_tuish_sc_pre" in *[![:print:]]*)
 		_tuish_char_byte_off "$1" "$2"
-		_tuish_byte_val "$1" $_tuish_boff || { TUISH_SCHAR=''; return; }
-		_tuish_utf8_len $_tuish_bval
-		eval "TUISH_SCHAR=\"\${$1:$_tuish_boff:$_tuish_cbytes}\""
+		eval "_tuish_sc_rest=\"\${$1}\" _tuish_sc_j=0"
+		while test $_tuish_sc_j -lt $_tuish_boff && test -n "$_tuish_sc_rest"
+		do
+			_tuish_sc_rest=${_tuish_sc_rest#?}
+			_tuish_sc_j=$((_tuish_sc_j + 1))
+		done
+		if test -z "$_tuish_sc_rest"
+		then TUISH_SCHAR=''; return; fi
+		_tuish_ord "${_tuish_sc_rest%"${_tuish_sc_rest#?}"}"
+		_tuish_utf8_len $_tuish_code
+		local _tuish_sc_out='' _tuish_sc_k=0
+		while test $_tuish_sc_k -lt $_tuish_cbytes && test -n "$_tuish_sc_rest"
+		do
+			_tuish_sc_out="${_tuish_sc_out}${_tuish_sc_rest%"${_tuish_sc_rest#?}"}"
+			_tuish_sc_rest=${_tuish_sc_rest#?}
+			_tuish_sc_k=$((_tuish_sc_k + 1))
+		done
+		TUISH_SCHAR=$_tuish_sc_out
 		return;;
 	esac
-	eval "TUISH_SCHAR=\"\${$1:$2:1}\""
+	if test $_tuish_sc_j -lt $_tuish_sc_need
+	then TUISH_SCHAR=''; return; fi
+	TUISH_SCHAR=${_tuish_sc_pre#"${_tuish_sc_pre%?}"}
 }
 
 # Repeat string $1 exactly $2 times. O(log n) via doubling.
@@ -186,6 +286,41 @@ tuish_str_pad ()
 # UTF-8 decode → codepoint → width classification.
 # Result in TUISH_SWIDTH. Takes a variable NAME.
 
+# POSIX sibling of the inline UTF-8 decode: used when ${var:off:len} is
+# unavailable (dash). Bytes are read by stripping the first one, never indexed;
+# the classification itself is shared (_tuish_char_width). Result in _tuish_slow_w.
+_tuish_str_width_slow ()
+{
+	local _rest="$1" _c _b0 _b1 _b2 _cp _w=0 _rem
+	while test -n "$_rest"
+	do
+		_rem=${#_rest}
+		_c=${_rest%"${_rest#?}"}; _rest=${_rest#?}
+		_tuish_ord "$_c"; _b0=$_tuish_code
+		if test $_b0 -lt 128
+		then _cp=$_b0
+		elif test $_b0 -lt 224 && test $_rem -ge 2
+		then _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}
+		     _tuish_cont6 "$_c"; _b1=$_tuish_c6
+		     _cp=$(( (_b0 & 31) * 64 + _b1 ))
+		elif test $_b0 -lt 240 && test $_rem -ge 3
+		then _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _tuish_cont6 "$_c"; _b1=$_tuish_c6
+		     _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _tuish_cont6 "$_c"; _b2=$_tuish_c6
+		     _cp=$(( (_b0 & 15) * 4096 + _b1 * 64 + _b2 ))
+		elif test $_b0 -lt 248 && test $_rem -ge 4
+		then _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _tuish_cont6 "$_c"; _b1=$_tuish_c6
+		     _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _tuish_cont6 "$_c"; _b2=$_tuish_c6
+		     _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}
+		     _cp=$(( (_b0 & 7) * 262144 + _b1 * 4096 + _b2 * 64 + _tuish_c6 ))
+		else
+			_cp=$_b0
+		fi
+		_tuish_char_width $_cp
+		_w=$((_w + _tuish_cw))
+	done
+	_tuish_slow_w=$_w
+}
+
 tuish_str_width ()
 {
 	eval "local _tuish_sw_str=\"\${$1}\""
@@ -195,6 +330,13 @@ tuish_str_width ()
 	case "$_tuish_sw_str" in *[![:print:]]*) ;; *) TUISH_SWIDTH=$_tuish_sw_len; return;; esac
 	if _tuish_memo_get "w $_tuish_sw_str"
 	then TUISH_SWIDTH=$_tuish_memo_val; return; fi
+	if test "${_tuish_substr:-0}" -eq 0
+	then
+		_tuish_str_width_slow "$_tuish_sw_str"
+		TUISH_SWIDTH=$_tuish_slow_w
+		_tuish_memo_put "w $_tuish_sw_str" "$TUISH_SWIDTH"
+		return
+	fi
 	# Slow path: decode UTF-8 inline over the local value. Working on the
 	# value (not a variable name) lets us read bytes with direct
 	# ${_tuish_sw_str:i:1} substrings, avoiding per-byte eval/indirection — the
@@ -246,6 +388,80 @@ tuish_str_width ()
 	_tuish_memo_put "w $_tuish_sw_str" "$_tuish_sw_w"
 }
 
+# POSIX sibling of tuish_str_window's UTF-8 decode: used when ${var:off:len} is
+# unavailable (dash). A cursor strips bytes as it goes; the emitted character is
+# accumulated, so nothing is ever sliced by index. Results in _tuish_slow_win /
+# _tuish_slow_win_w.
+_tuish_str_window_slow ()
+{
+	local _rest="$1" _off=$2 _w=$3 _end=$(( $2 + $3 ))
+	local _c _b0 _b1 _b2 _cp _ch _col=0 _out='' _ow=0 _rem
+	while test -n "$_rest"
+	do
+		_rem=${#_rest}
+		_c=${_rest%"${_rest#?}"}; _rest=${_rest#?}
+		_tuish_ord "$_c"; _b0=$_tuish_code
+		# CSI/SGR: consume through the final byte, emit verbatim at zero width.
+		if test $_b0 -eq 27 && test -n "$_rest" \
+		   && test "${_rest%"${_rest#?}"}" = '['
+		then
+			_ch=$_c
+			_ch="${_ch}["; _rest=${_rest#?}
+			while test -n "$_rest"
+			do
+				_c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _ch="${_ch}${_c}"
+				_tuish_ord "$_c"
+				test $_tuish_code -ge 64 && test $_tuish_code -le 126 && break
+			done
+			_out="${_out}${_ch}"
+			continue
+		fi
+		_ch=$_c
+		if test $_b0 -lt 128
+		then _cp=$_b0
+		elif test $_b0 -lt 224 && test $_rem -ge 2
+		then _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _ch="${_ch}${_c}"
+		     _tuish_cont6 "$_c"; _b1=$_tuish_c6
+		     _cp=$(( (_b0 & 31) * 64 + _b1 ))
+		elif test $_b0 -lt 240 && test $_rem -ge 3
+		then _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _ch="${_ch}${_c}"
+		     _tuish_cont6 "$_c"; _b1=$_tuish_c6
+		     _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _ch="${_ch}${_c}"
+		     _tuish_cont6 "$_c"; _b2=$_tuish_c6
+		     _cp=$(( (_b0 & 15) * 4096 + _b1 * 64 + _b2 ))
+		elif test $_b0 -lt 248 && test $_rem -ge 4
+		then _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _ch="${_ch}${_c}"
+		     _tuish_cont6 "$_c"; _b1=$_tuish_c6
+		     _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _ch="${_ch}${_c}"
+		     _tuish_cont6 "$_c"; _b2=$_tuish_c6
+		     _c=${_rest%"${_rest#?}"}; _rest=${_rest#?}; _ch="${_ch}${_c}"
+		     _cp=$(( (_b0 & 7) * 262144 + _b1 * 4096 + _b2 * 64 + _tuish_c6 ))
+		else
+			_cp=$_b0
+		fi
+		_tuish_char_width $_cp
+		if test "$_tuish_cw" -eq 0
+		then
+			# combining mark: keep it iff attached to a visible base
+			if test $_col -gt $_off && test $_col -le $_end
+			then _out="${_out}${_ch}"; fi
+		elif test $((_col + _tuish_cw)) -le $_off
+		then :                                   # entirely left of the window
+		elif test $_col -ge $_end
+		then break                               # entirely right (and all after)
+		elif test $_col -lt $_off
+		then _out="${_out} "; _ow=$((_ow + 1))   # left straddle: visible right half
+		elif test $((_col + _tuish_cw)) -gt $_end
+		then break                               # right straddle: does not fit, drop
+		else _out="${_out}${_ch}"                # fully inside
+		     _ow=$((_ow + _tuish_cw))
+		fi
+		_col=$((_col + _tuish_cw))
+	done
+	_tuish_slow_win=$_out
+	_tuish_slow_win_w=$_ow
+}
+
 # ─── Horizontal window (display columns) ─────────────────────────
 # tuish_str_window VAR OFFSET WIDTH -> TUISH_SWINDOW, TUISH_SWINDOW_W
 #
@@ -272,7 +488,22 @@ tuish_str_window ()
 	# == byte offset and the window is a plain substring.
 	case "$_tuish_wn_str" in *[![:print:]]*) ;; *)
 		TUISH_SWINDOW=''
-		test "$_tuish_wn_off" -lt "$_tuish_wn_len" && TUISH_SWINDOW="${_tuish_wn_str:$_tuish_wn_off:$_tuish_wn_w}"
+		if test "${_tuish_substr:-0}" -eq 1
+		then
+			test "$_tuish_wn_off" -lt "$_tuish_wn_len" && TUISH_SWINDOW="${_tuish_wn_str:$_tuish_wn_off:$_tuish_wn_w}"
+		else
+			# POSIX sibling: peel the offset, then collect the width.
+			local _tuish_wn_rest="$_tuish_wn_str" _tuish_wn_j=0
+			while test $_tuish_wn_j -lt "$_tuish_wn_off" && test -n "$_tuish_wn_rest"
+			do _tuish_wn_rest=${_tuish_wn_rest#?}; _tuish_wn_j=$((_tuish_wn_j + 1)); done
+			_tuish_wn_j=0
+			while test $_tuish_wn_j -lt "$_tuish_wn_w" && test -n "$_tuish_wn_rest"
+			do
+				TUISH_SWINDOW="${TUISH_SWINDOW}${_tuish_wn_rest%"${_tuish_wn_rest#?}"}"
+				_tuish_wn_rest=${_tuish_wn_rest#?}
+				_tuish_wn_j=$((_tuish_wn_j + 1))
+			done
+		fi
 		# Every char is one column here, so the byte count IS the width.
 		TUISH_SWINDOW_W=${#TUISH_SWINDOW}
 		return 0;;
@@ -284,6 +515,14 @@ tuish_str_window ()
 	then
 		TUISH_SWINDOW_W=${_tuish_memo_val%% *}
 		TUISH_SWINDOW=${_tuish_memo_val#* }
+		return 0
+	fi
+	if test "${_tuish_substr:-0}" -eq 0
+	then
+		_tuish_str_window_slow "$_tuish_wn_str" "$_tuish_wn_off" "$_tuish_wn_w"
+		TUISH_SWINDOW=$_tuish_slow_win
+		TUISH_SWINDOW_W=$_tuish_slow_win_w
+		_tuish_memo_put "n$2,$3 $_tuish_wn_str" "$TUISH_SWINDOW_W $TUISH_SWINDOW"
 		return 0
 	fi
 	# Slow path: decode UTF-8 (mirrors tuish_str_width), tracking the running
@@ -612,7 +851,15 @@ _tuish_char_width ()
 # Result in _tuish_bval. Returns 1 (false) at end of string.
 _tuish_byte_val ()
 {
-	eval "local _tuish_bv_ch=\"\${$1:$2:1}\""
+	if test "${_tuish_substr:-0}" -eq 1
+	then
+		eval "local _tuish_bv_ch=\"\${$1:$2:1}\""
+	else
+		eval "local _tuish_bv_ch=\"\${$1}\" _tuish_bv_i=0"
+		while test $_tuish_bv_i -lt "$2" && test -n "$_tuish_bv_ch"
+		do _tuish_bv_ch=${_tuish_bv_ch#?}; _tuish_bv_i=$((_tuish_bv_i + 1)); done
+		_tuish_bv_ch=${_tuish_bv_ch%"${_tuish_bv_ch#?}"}
+	fi
 	if test -z "$_tuish_bv_ch"; then _tuish_bval=0; return 1; fi
 	_tuish_ord "$_tuish_bv_ch"
 	_tuish_bval=$_tuish_code
@@ -639,6 +886,24 @@ _tuish_char_byte_off ()
 	eval "local _bo_s=\"\${$1}\""
 	if _tuish_memo_get "o$2 $_bo_s"
 	then _tuish_boff=$_tuish_memo_val; return; fi
+	if test "${_tuish_substr:-0}" -eq 0
+	then
+		# POSIX sibling: count characters by walking, not indexing.
+		local _bo_rest=$_bo_s _bo_c _bo_i=0 _bo_k=0 _bo_j
+		while test $_bo_k -lt $2 && test -n "$_bo_rest"
+		do
+			_bo_c=${_bo_rest%"${_bo_rest#?}"}; _bo_rest=${_bo_rest#?}
+			_bo_i=$((_bo_i + 1))
+			_tuish_ord "$_bo_c"; _tuish_utf8_len $_tuish_code
+			_bo_j=1
+			while test $_bo_j -lt $_tuish_cbytes && test -n "$_bo_rest"
+			do _bo_rest=${_bo_rest#?}; _bo_i=$((_bo_i + 1)); _bo_j=$((_bo_j + 1)); done
+			_bo_k=$((_bo_k + 1))
+		done
+		_tuish_boff=$_bo_i
+		_tuish_memo_put "o$2 $_bo_s" "$_bo_i"
+		return
+	fi
 	local _bo_i=0 _bo_ci=0
 	while test $_bo_ci -lt $2
 	do

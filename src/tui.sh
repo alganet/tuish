@@ -1218,16 +1218,22 @@ tuish_update_size ()
 # Convert a seconds timeout string ("0.02", "0.26", "1", "0.5") to integer
 # microseconds. The single parser behind both TUISH_TICK_US (animation clock)
 # and the zsh idle-chunk count. Fractional part is read to 6 digits (µs); the
-# whole and fraction are forced base-10 (10#) so leading-zero fractions like
-# "020" are not misread as octal. Zero/empty falls back to ~60 Hz.
+# whole and fraction are stripped of leading zeros so a fraction like "020" is
+# not misread as octal. (The old 10# prefix is not portable: dash rejects it.)
+# Zero/empty falls back to ~60 Hz.
 _tuish_timeout_us ()
 {
+	local _w _f
 	case "$1" in
-		*.*) local _w="${1%.*}" _f="${1#*.}000000"
-		     _f="${_f%"${_f#??????}"}"
-		     _tuish_tick_us=$(( ${_w:-0} * 1000000 + 10#$_f ));;
-		*)   _tuish_tick_us=$(( ${1:-0} * 1000000 ));;
+		*.*) _w="${1%.*}" _f="${1#*.}000000"
+		     _f="${_f%"${_f#??????}"}";;
+		*)   _w="${1:-0}" _f=0;;
 	esac
+	_w=${_w:-0} _f=${_f:-0}
+	while test "${_w#0}" != "$_w"; do _w=${_w#0}; done
+	while test "${_f#0}" != "$_f"; do _f=${_f#0}; done
+	: "${_w:=0}" "${_f:=0}"
+	_tuish_tick_us=$(( _w * 1000000 + _f ))
 	test "$_tuish_tick_us" -le 0 && _tuish_tick_us=16667
 	return 0
 }

@@ -27,15 +27,28 @@ _tuish_clip_loaded=1
 
 _TUISH_B64_ALPHA='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
 
+# One variable per 6-bit value, built once at source time with a POSIX strip
+# loop. Indexing the alphabet itself would need ${var:off:len}, which dash does
+# not have (this module is part of the portable line layer).
+_tuish_b64_rest=$_TUISH_B64_ALPHA
+_tuish_b64_idx=0
+while test -n "$_tuish_b64_rest"
+do
+	_tuish_b64_c=${_tuish_b64_rest%"${_tuish_b64_rest#?}"}
+	eval "_tuish_b64_$_tuish_b64_idx=\$_tuish_b64_c"
+	_tuish_b64_rest=${_tuish_b64_rest#?}
+	_tuish_b64_idx=$((_tuish_b64_idx + 1))
+done
+unset _tuish_b64_rest _tuish_b64_idx _tuish_b64_c
+
 # tuish_b64 TEXT -> TUISH_B64
 # Fork-free base64. compat.sh pins LC_ALL=C, so `${_s#?}` strips exactly one BYTE
 # and the encoder is byte-oriented — UTF-8 payloads (emoji, CJK) encode correctly
 # rather than per-character. _tuish_ord is the fork-free byte->code lookup ord.sh
-# builds at init; the alphabet is indexed with ${var:off:len}, which every target
-# shell has (this is a portable-shell codebase, not a strict-POSIX one).
+# builds at init.
 tuish_b64 ()
 {
-	local _s="$1" _b1 _b2 _b3 _n
+	local _s="$1" _b1 _b2 _b3 _n _c
 	TUISH_B64=''
 	while test -n "$_s"
 	do
@@ -52,14 +65,18 @@ tuish_b64 ()
 		fi
 
 		# 3 bytes (24 bits) -> 4 six-bit groups.
-		TUISH_B64="${TUISH_B64}${_TUISH_B64_ALPHA:$(( _b1 >> 2 )):1}"
-		TUISH_B64="${TUISH_B64}${_TUISH_B64_ALPHA:$(( ((_b1 & 3) << 4) | (_b2 >> 4) )):1}"
+		eval "_c=\${_tuish_b64_$(( _b1 >> 2 ))}"
+		TUISH_B64="${TUISH_B64}${_c}"
+		eval "_c=\${_tuish_b64_$(( ((_b1 & 3) << 4) | (_b2 >> 4) ))}"
+		TUISH_B64="${TUISH_B64}${_c}"
 		if test "$_n" -ge 2
-		then TUISH_B64="${TUISH_B64}${_TUISH_B64_ALPHA:$(( ((_b2 & 15) << 2) | (_b3 >> 6) )):1}"
+		then eval "_c=\${_tuish_b64_$(( ((_b2 & 15) << 2) | (_b3 >> 6) ))}"
+		     TUISH_B64="${TUISH_B64}${_c}"
 		else TUISH_B64="${TUISH_B64}="
 		fi
 		if test "$_n" -eq 3
-		then TUISH_B64="${TUISH_B64}${_TUISH_B64_ALPHA:$(( _b3 & 63 )):1}"
+		then eval "_c=\${_tuish_b64_$(( _b3 & 63 ))}"
+		     TUISH_B64="${TUISH_B64}${_c}"
 		else TUISH_B64="${TUISH_B64}="
 		fi
 	done
