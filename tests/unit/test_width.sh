@@ -9,12 +9,13 @@
 set -euf
 
 TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_tuish_src_dir="$TESTS_DIR/../src"
 . "$TESTS_DIR/lib/test_framework.sh"
 
-. "$TESTS_DIR/../src/compat.sh"
-. "$TESTS_DIR/../src/ord.sh"
-. "$TESTS_DIR/../src/tui.sh"
-. "$TESTS_DIR/../src/str.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+. "${_tuish_src_dir}/str.sh"
 
 
 # Probes for the skip-list assertions at the bottom, defined HERE because they have to

@@ -24,6 +24,7 @@
 set -euf
 
 TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_tuish_src_dir="$TESTS_DIR/../src"
 . "$TESTS_DIR/lib/test_framework.sh"
 
 # A BEFORE/AFTER diff done in-shell. No temp files and no `comm`: this runs on five shells,
@@ -38,19 +39,19 @@ _ns_names () { set | grep '^[A-Za-z_][A-Za-z0-9_]*=' | sed 's/=.*//' | sort -u |
 # what. Snapshot after sourcing and they are already in the "before" set: invisible.
 _ns_before=" $(_ns_names) "
 
-. "$TESTS_DIR/../src/compat.sh"
-. "$TESTS_DIR/../src/ord.sh"
-. "$TESTS_DIR/../src/tui.sh"
-. "$TESTS_DIR/../src/term.sh"
-. "$TESTS_DIR/../src/event.sh"
-. "$TESTS_DIR/../src/hid.sh"
-. "$TESTS_DIR/../src/viewport.sh"
-. "$TESTS_DIR/../src/str.sh"
-. "$TESTS_DIR/../src/draw.sh"
-. "$TESTS_DIR/../src/keybind.sh"
-. "$TESTS_DIR/../src/buf.sh"
-. "$TESTS_DIR/../src/canvas.sh"
-. "$TESTS_DIR/../src/host.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+. "${_tuish_src_dir}/term.sh"
+. "${_tuish_src_dir}/event.sh"
+. "${_tuish_src_dir}/hid.sh"
+. "${_tuish_src_dir}/viewport.sh"
+. "${_tuish_src_dir}/str.sh"
+. "${_tuish_src_dir}/draw.sh"
+. "${_tuish_src_dir}/keybind.sh"
+. "${_tuish_src_dir}/buf.sh"
+. "${_tuish_src_dir}/canvas.sh"
+. "${_tuish_src_dir}/host.sh"
 
 printf 'Unit tests: namespace hygiene\n'
 

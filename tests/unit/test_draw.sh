@@ -9,18 +9,19 @@
 set -uf
 
 TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_tuish_src_dir="$TESTS_DIR/../src"
 . "$TESTS_DIR/lib/test_framework.sh"
 
-. "$TESTS_DIR/../src/compat.sh"
-. "$TESTS_DIR/../src/ord.sh"
-. "$TESTS_DIR/../src/tui.sh"
-. "$TESTS_DIR/../src/term.sh"
-. "$TESTS_DIR/../src/str.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+. "${_tuish_src_dir}/term.sh"
+. "${_tuish_src_dir}/str.sh"
 
 _tuish_write () { :; }
 tuish_on_event () { :; }
 
-. "$TESTS_DIR/../src/draw.sh"
+. "${_tuish_src_dir}/draw.sh"
 
 
 # Exercise the SHIPPED configuration. tuish_fnfix normally fires from tuish_init, which unit

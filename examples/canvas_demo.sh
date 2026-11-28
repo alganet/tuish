@@ -30,18 +30,18 @@ then
 	_cd_standalone=1
 	set -euf
 	_cd_dir="$(cd "$(dirname "$0")" && pwd)"
-	_cd_src="${_cd_dir}/../src"
-	. "${_cd_src}/compat.sh"
-	. "${_cd_src}/ord.sh"
-	. "${_cd_src}/tui.sh"
-	. "${_cd_src}/term.sh"
-	. "${_cd_src}/canvas.sh"
-	. "${_cd_src}/event.sh"
-	. "${_cd_src}/hid.sh"
-	. "${_cd_src}/viewport.sh"
-	. "${_cd_src}/str.sh"
-	. "${_cd_src}/draw.sh"
-	. "${_cd_src}/keybind.sh"
+	_tuish_src_dir="${_cd_dir}/../src"
+	. "${_tuish_src_dir}/compat.sh"
+	. "${_tuish_src_dir}/ord.sh"
+	. "${_tuish_src_dir}/tui.sh"
+	. "${_tuish_src_dir}/term.sh"
+	. "${_tuish_src_dir}/canvas.sh"
+	. "${_tuish_src_dir}/event.sh"
+	. "${_tuish_src_dir}/hid.sh"
+	. "${_tuish_src_dir}/viewport.sh"
+	. "${_tuish_src_dir}/str.sh"
+	. "${_tuish_src_dir}/draw.sh"
+	. "${_tuish_src_dir}/keybind.sh"
 else
 	_cd_standalone=0
 fi

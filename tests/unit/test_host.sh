@@ -14,18 +14,19 @@
 set -euf
 
 TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_tuish_src_dir="$TESTS_DIR/../src"
 . "$TESTS_DIR/lib/test_framework.sh"
 
-. "$TESTS_DIR/../src/compat.sh"
-. "$TESTS_DIR/../src/ord.sh"
-. "$TESTS_DIR/../src/tui.sh"
-. "$TESTS_DIR/../src/term.sh"
-. "$TESTS_DIR/../src/event.sh"
-. "$TESTS_DIR/../src/hid.sh"
-. "$TESTS_DIR/../src/viewport.sh"
-. "$TESTS_DIR/../src/str.sh"
-. "$TESTS_DIR/../src/keybind.sh"
-. "$TESTS_DIR/../src/host.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+. "${_tuish_src_dir}/term.sh"
+. "${_tuish_src_dir}/event.sh"
+. "${_tuish_src_dir}/hid.sh"
+. "${_tuish_src_dir}/viewport.sh"
+. "${_tuish_src_dir}/str.sh"
+. "${_tuish_src_dir}/keybind.sh"
+. "${_tuish_src_dir}/host.sh"
 
 
 # Exercise the SHIPPED configuration. tuish_fnfix normally fires from tuish_init, which unit

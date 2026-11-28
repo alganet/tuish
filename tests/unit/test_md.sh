@@ -9,12 +9,13 @@
 set -euf
 
 TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_tuish_src_dir="$TESTS_DIR/../src"
 . "$TESTS_DIR/lib/test_framework.sh"
 
 # md.sh is STANDALONE: sourced alone, with no compat.sh, no ord.sh, no tui.sh.
 # hl.sh is optional, and the "degrades without hl.sh" case below proves it — so it
 # is sourced LAST, after that case has run.
-. "$TESTS_DIR/../src/md.sh"
+. "${_tuish_src_dir}/md.sh"
 
 _US=$(printf '\037')
 # Records end in "STYLE<TAB>PAYLOAD", so an empty payload leaves a TRAILING TAB.
@@ -69,7 +70,7 @@ assert_eq "$_REC" "cb${_T}sh
 c${_T}.|echo \"hi\"
 " 'code: degrades to flat default segments without hl.sh'
 
-. "$TESTS_DIR/../src/hl.sh"
+. "${_tuish_src_dir}/hl.sh"
 
 _feed post '```sh' 'echo "hi"' '```'
 assert_eq "$_REC" "cb${_T}sh
