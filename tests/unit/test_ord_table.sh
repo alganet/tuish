@@ -22,10 +22,11 @@
 set -euf
 
 TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_tuish_src_dir="$TESTS_DIR/../src"
 . "$TESTS_DIR/lib/test_framework.sh"
 
-. "$TESTS_DIR/../src/compat.sh"
-. "$TESTS_DIR/../src/ord.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
 
 printf 'Unit tests: chr/ord lookup tables\n'
 

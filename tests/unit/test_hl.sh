@@ -9,12 +9,13 @@
 set -euf
 
 TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+_tuish_src_dir="$TESTS_DIR/../src"
 . "$TESTS_DIR/lib/test_framework.sh"
 
 # hl.sh is STANDALONE: sourced alone, with no compat.sh, no ord.sh, no tui.sh.
 # That is the module's contract and this line is the test of it — if hl.sh ever
 # grows a tuish dependency, every case below fails at source time.
-. "$TESTS_DIR/../src/hl.sh"
+. "${_tuish_src_dir}/hl.sh"
 
 _US=$(printf '\037')
 _NL='

@@ -35,13 +35,14 @@
 set -euf
 
 BENCH_DIR="$(cd "$(dirname "$0")" && pwd)"
+_tuish_src_dir="$BENCH_DIR/../../src"
 
-. "$BENCH_DIR/../../src/compat.sh"
-. "$BENCH_DIR/../../src/ord.sh"
-. "$BENCH_DIR/../../src/tui.sh"
-. "$BENCH_DIR/../../src/term.sh"
-. "$BENCH_DIR/../../src/str.sh"
-. "$BENCH_DIR/../../src/draw.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+. "${_tuish_src_dir}/term.sh"
+. "${_tuish_src_dir}/str.sh"
+. "${_tuish_src_dir}/draw.sh"
 
 command -v tuish_fnfix >/dev/null 2>&1 && tuish_fnfix
 

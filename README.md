@@ -88,6 +88,20 @@ is optional -- pick what you need:
 | `md.sh`       | Markdown to a record stream (standalone)        |
 | `host.sh`     | Hosting several live apps in one loop           |
 
+Entry scripts that do not run from the source directory should locate the modules
+once and source through that variable:
+
+```sh
+_dir="$(cd "$(dirname "$0")" && pwd)"
+_tuish_src_dir="${_dir}/../src"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+# ...
+```
+
+`_tuish_src_dir` is the directory containing the modules. A hosted app skips this
+entire preamble: its host has already sourced the toolkit.
+
 ## Examples
 
 ```sh

@@ -173,6 +173,26 @@ context -- one more reason `tui.sh` must be sourced before them. See
 Always source `compat.sh` first, then `ord.sh`, then `tui.sh`. After that,
 order does not matter as long as dependencies are satisfied.
 
+### Locating the modules
+
+There is no auto-import: the entry script sources each module it needs. When the
+script does not run from the directory containing `src/`, locate it once and
+source through `_tuish_src_dir` — the directory that holds the modules:
+
+```sh
+_dir="$(cd "$(dirname "$0")" && pwd)"
+_tuish_src_dir="${_dir}/../src"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+```
+
+- Set it before the first module is sourced; modules do not read it themselves.
+- A **hosted** app skips its standalone preamble entirely — the host has already
+  sourced the toolkit — so it neither sets nor needs `_tuish_src_dir`.
+- If `$0` is not a file path (`sh -c`, interactive, or a script found through
+  `PATH`), the caller must set `_tuish_src_dir` explicitly.
+
 A minimal interactive app needs `compat.sh` + `ord.sh` + `tui.sh` + `term.sh` + `event.sh` + `hid.sh`.
 For a full-featured app, source all modules:
 

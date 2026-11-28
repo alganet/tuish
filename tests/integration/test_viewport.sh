@@ -12,7 +12,7 @@ TESTS_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 . "$TESTS_DIR/lib/test_framework.sh"
 . "$TESTS_DIR/lib/tmux_helpers.sh"
 
-_src_dir="$(cd "$(dirname "$0")/../.." && pwd)/src"
+_tuish_src_dir="$(cd "$(dirname "$0")/../.." && pwd)/src"
 _vp_helper="$(mktemp)"
 trap 'cleanup_session; rm -f "$_vp_helper"' EXIT
 
@@ -23,13 +23,13 @@ printf 'Integration tests: viewport (%s)\n' "$TUISH_SHELL"
 # push_gap value and EXIT_TAG so the test can verify cursor placement.
 cat > "$_vp_helper" << HELPEREOF
 #!/bin/sh
-. "${_src_dir}/compat.sh"
-. "${_src_dir}/ord.sh"
-. "${_src_dir}/tui.sh"
-. "${_src_dir}/term.sh"
-. "${_src_dir}/event.sh"
-. "${_src_dir}/hid.sh"
-. "${_src_dir}/viewport.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+. "${_tuish_src_dir}/term.sh"
+. "${_tuish_src_dir}/event.sh"
+. "${_tuish_src_dir}/hid.sh"
+. "${_tuish_src_dir}/viewport.sh"
 
 tuish_on_event () { tuish_quit_clear; }
 tuish_on_redraw () { :; }

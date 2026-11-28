@@ -15,20 +15,20 @@
 set -euf
 
 _hd_dir="$(cd "$(dirname "$0")" && pwd)"
-_hd_src="${_hd_dir}/../../src"
+_tuish_src_dir="${_hd_dir}/../../src"
 _hd_ex="${_hd_dir}/../../examples"
 
-. "${_hd_src}/compat.sh"
-. "${_hd_src}/ord.sh"
-. "${_hd_src}/tui.sh"
-. "${_hd_src}/term.sh"
-. "${_hd_src}/canvas.sh"
-. "${_hd_src}/event.sh"
-. "${_hd_src}/hid.sh"
-. "${_hd_src}/viewport.sh"
-. "${_hd_src}/str.sh"
-. "${_hd_src}/draw.sh"
-. "${_hd_src}/keybind.sh"
+. "${_tuish_src_dir}/compat.sh"
+. "${_tuish_src_dir}/ord.sh"
+. "${_tuish_src_dir}/tui.sh"
+. "${_tuish_src_dir}/term.sh"
+. "${_tuish_src_dir}/canvas.sh"
+. "${_tuish_src_dir}/event.sh"
+. "${_tuish_src_dir}/hid.sh"
+. "${_tuish_src_dir}/viewport.sh"
+. "${_tuish_src_dir}/str.sh"
+. "${_tuish_src_dir}/draw.sh"
+. "${_tuish_src_dir}/keybind.sh"
 
 # Source the hostable example. tuish is already loaded, so it only DEFINES its
 # functions (_cd_main, ...) — its own bootstrap does not run.

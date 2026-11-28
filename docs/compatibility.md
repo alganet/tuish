@@ -40,6 +40,18 @@ cannot accept: `set -f` alone breaks any use of filename globbing. Keeping the t
 document modules dependency-free lets such a script source them directly, and lets
 the same parse feed both it and a full tuish app.
 
+Entry scripts that do not run from the source directory set `_tuish_src_dir` to
+the directory containing the modules and source through it:
+
+```sh
+_dir="$(cd "$(dirname "$0")" && pwd)"
+_tuish_src_dir="${_dir}/../src"
+. "${_tuish_src_dir}/compat.sh"
+```
+
+This is a caller-side convention only: no module reads the variable or resolves
+dependencies. Hosted apps skip sourcing altogether.
+
 ## Timeout Resolution
 
 | Resolution               | Shells                            | Idle Timeout                                  |
