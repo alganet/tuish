@@ -236,3 +236,58 @@ tuish_fnfix ()
 	return 0
 }
 
+# Feature probes for different shells; used for graceful degradation (raw input, etc.)
+_tuish_probe ()
+{
+# Probe each feature ONCE at source time and cache as a `_tuish_*` flag for downstream; avoids
+# later branches for specific shells / environments. Covers:
+#
+#   _tuish_stty                             stty available (raw mode possible)
+#   _tuish_read_n/_read_k/_read_s/_read_t   one-key, one-key (zsh), silent, and timed `read`
+#   _tuish_local                            `local` scopes inside a POSIX function
+#   _tuish_pipefail                         `set -o pipefail`
+#   _tuish_substr/_tuish_subst              `${var:off:len}` / `${var//pat/repl}`
+#   _tuish_test/_tuish_arith                `[[ ]]` / `(( ))`
+#
+# The probe must *verify* behavior, not merely that the syntax parses; e.g., zsh accepts `read -n`
+# (for which it is a completion flag there that reads nothing), and absent `local` fails the same
+# way as a leaking one does. Each test ends in `[ … ]` to check its actual result.
+
+	if ( set +eu; eval "$2" ) 2>/dev/null
+	then
+		eval "$1=1"
+	else
+		eval "$1=0"
+	fi
+}
+
+# stty presence in PATH. Gates raw-mode input; modules not using raw mode don't need it.
+_tuish_probe _tuish_stty 'command -v stty >/dev/null 2>&1'
+
+# `read` flags. Recognition is insufficient, as flags vary independently: `-n` is bash/ksh93/mksh
+# and `-k` is zsh, while `-s` and `-t` are nearly universal but not in every build.
+_tuish_probe _tuish_read_n 'printf "x\n" | { read -n 1 _tuish_probe_v; [ "$_tuish_probe_v" = x ]; }'
+_tuish_probe _tuish_read_k 'printf "x\n" | { read -k 1 -u 0 _tuish_probe_v; [ "$_tuish_probe_v" = x ]; }'
+_tuish_probe _tuish_read_s 'printf "x\n" | { read -s _tuish_probe_v; [ "$_tuish_probe_v" = x ]; }'
+_tuish_probe _tuish_read_t 'printf "x\n" | { read -t 1 _tuish_probe_v; [ "$_tuish_probe_v" = x ]; }'
+
+# Whether `local` scopes correctly inside a POSIX function. False when it leaks or is absent.
+_tuish_probe _tuish_local '
+	_tuish_probe_v=out
+	_tuish_probe_f () { local _tuish_probe_v=in; }
+	_tuish_probe_f && [ "$_tuish_probe_v" = out ]
+'
+
+# Shell-syntax flags (fast/slow selection).
+_tuish_probe _tuish_pipefail 'set -o pipefail'
+_tuish_probe _tuish_substr '_tuish_probe_v=abcdef; [ "${_tuish_probe_v:1:3}" = bcd ]'
+_tuish_probe _tuish_subst '_tuish_probe_v=aaa; [ "${_tuish_probe_v//a/b}" = bbb ]'
+_tuish_probe _tuish_test '[[ x = x ]]'
+_tuish_probe _tuish_arith '
+	_tuish_probe_v=1
+	(( _tuish_probe_v += 1 ))
+	[ "$_tuish_probe_v" -eq 2 ]
+'
+
+# The harness is single-use; drop it so "no re-probing" is enforced by absence.
+unset -f _tuish_probe
