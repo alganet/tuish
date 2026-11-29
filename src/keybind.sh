@@ -22,29 +22,58 @@ _tuish_keybind_loaded=1
 
 _tuish_kb_sanitize ()
 {
-	# Event name -> injective variable suffix in _tuish_kb_key. Escaping the
-	# literal '_' first lets the common specials map to their own _<ord>_ form
-	# via fast ${//} (no per-char loop on the dispatch hot path); only rarely
-	# typed bytes fall through to the char-by-char encoder.
+	# Event name -> injective variable suffix in _tuish_kb_key.
+	#
+	# [A-Za-z0-9] stay; every other byte (including '_', the escape
+	# introducer) becomes _<decimal-ord>_. '_' MUST be encoded: leaving it
+	# literal would let the event "_45_" collide with the encoding of "-".
+	#
+	# Fast path (shells with ${var//}): pre-map the common specials, then send
+	# any remaining byte through the loop. The loop allows '_' because the
+	# pre-map has already escaped the literal ones.
+	# POSIX path (no ${var//}, e.g. dash): the loop encodes '_' itself.
+	#
+	# Both loops take the first byte with ${s%"${s#?}"} and drop it with
+	# ${s#?} — POSIX parameter expansion, no ${var:off:len}.
 	_tuish_kb_key="$1"
-	_tuish_kb_key="${_tuish_kb_key//_/_95_}"
-	_tuish_kb_key="${_tuish_kb_key//-/_45_}"
-	_tuish_kb_key="${_tuish_kb_key//./_46_}"
-	_tuish_kb_key="${_tuish_kb_key// /_32_}"
-	_tuish_kb_key="${_tuish_kb_key//\*/_42_}"
-	case "$_tuish_kb_key" in *[!A-Za-z0-9_]*)
-		local _kb_tmp="$_tuish_kb_key" _kb_out='' _kb_i=0 _kb_c
-		while test $_kb_i -lt ${#_kb_tmp}
+	if test "${_tuish_subst:-0}" -eq 1
+	then
+		_tuish_kb_key="${_tuish_kb_key//_/_95_}"
+		_tuish_kb_key="${_tuish_kb_key//-/_45_}"
+		_tuish_kb_key="${_tuish_kb_key//./_46_}"
+		_tuish_kb_key="${_tuish_kb_key// /_32_}"
+		_tuish_kb_key="${_tuish_kb_key//\*/_42_}"
+		case "$_tuish_kb_key" in *[!A-Za-z0-9_]*) ;;
+			*) return 0 ;;
+		esac
+		local _kb_tmp="$_tuish_kb_key" _kb_out='' _kb_c
+		while test -n "$_kb_tmp"
 		do
-			_kb_c="${_kb_tmp:$_kb_i:1}"
+			_kb_c="${_kb_tmp%"${_kb_tmp#?}"}"
+			_kb_tmp="${_kb_tmp#?}"
 			case "$_kb_c" in
 				[A-Za-z0-9_]) _kb_out="${_kb_out}${_kb_c}";;
 				*) _tuish_ord "$_kb_c"; _kb_out="${_kb_out}_${_tuish_code}_";;
 			esac
-			_kb_i=$((_kb_i + 1))
 		done
-		_tuish_kb_key="$_kb_out";;
+		_tuish_kb_key="$_kb_out"
+		return 0
+	fi
+
+	case "$_tuish_kb_key" in *[!A-Za-z0-9]*) ;;
+		*) return 0 ;;
 	esac
+	local _kb_tmp="$_tuish_kb_key" _kb_out='' _kb_c
+	while test -n "$_kb_tmp"
+	do
+		_kb_c="${_kb_tmp%"${_kb_tmp#?}"}"
+		_kb_tmp="${_kb_tmp#?}"
+		case "$_kb_c" in
+			[A-Za-z0-9]) _kb_out="${_kb_out}${_kb_c}";;
+			*) _tuish_ord "$_kb_c"; _kb_out="${_kb_out}_${_tuish_code}_";;
+		esac
+	done
+	_tuish_kb_key="$_kb_out"
 }
 
 # Catch-all key, resolved once (sanitize is pure for a fixed input).

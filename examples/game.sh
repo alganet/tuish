@@ -256,7 +256,7 @@ _tile_at ()   # $1 row $2 col  -> _tile  (off-map = solid wall)
 	   || test "$2" -lt 1 || test "$2" -gt "$_map_cols"
 	then _tile='#'; return 0; fi
 	tuish_buf_get map "$1"
-	_tile="${TUISH_BLINE:$(( $2 - 1 )):1}"
+	tuish_str_char TUISH_BLINE $(( $2 - 1 )); _tile=$TUISH_SCHAR
 	if test -z "$_tile"; then _tile=' '; fi
 	return 0
 }
@@ -291,7 +291,7 @@ _add_coin ()   # $1 col $2 row
 
 _load_room ()  # $1 = room number
 {
-	local _tpl _line _r _c _len _ch _clean _row _mid
+	local _tpl _line _line_rest _r _c _len _ch _clean _row _mid
 	eval "_tpl=\"\$_ROOM_$1\""
 	_enemy_n=0 _coin_n=0 _coins_got=0 _goal_x=0 _goal_y=0
 	_map_rows=0 _map_cols=0
@@ -302,10 +302,12 @@ _load_room ()  # $1 = room number
 		_r=$(( _r + 1 ))
 		_len=${#_line}
 		if test "$_len" -gt "$_map_cols"; then _map_cols=$_len; fi
-		_c=1 _clean=''
-		while test "$_c" -le "$_len"
+		_c=1 _clean='' _line_rest=$_line
+		# Peel bytes rather than index: ${var:off:len} is not POSIX (dash).
+		while test -n "$_line_rest"
 		do
-			_ch="${_line:$(( _c - 1 )):1}"
+			_ch=${_line_rest%"${_line_rest#?}"}
+			_line_rest=${_line_rest#?}
 			case "$_ch" in
 				P) _start_cx=$_c; _start_cy=$_r; _ch=' ';;
 				E) _add_enemy "$_c" "$_r"; _ch=' ';;
@@ -563,10 +565,15 @@ _paint_row ()   # $1 row
 	then
 		tuish_buf_get map "$1"
 		local _line="$TUISH_BLINE"
-		local _c=1 _ch _cur=-1 _row=''
+		local _c=1 _ch _cur=-1 _row='' _line_rest=$_line
 		while test "$_c" -le "$_map_cols"
 		do
-			_ch="${_line:$(( _c - 1 )):1}"
+			if test -n "$_line_rest"
+			then
+				_ch=${_line_rest%"${_line_rest#?}"}
+				_line_rest=${_line_rest#?}
+			else _ch=''
+			fi
 			test -z "$_ch" && _ch=' '
 			_tile_glyph "$_ch"
 			if test "$_tile_want" != "$_cur"
